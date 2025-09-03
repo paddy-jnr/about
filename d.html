@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>About – Solar Skills</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --fg: #e6e6e6;
+      --muted: #a6b0c3;
+      --accent: #ffd166;
+      --card: rgba(255,255,255,0.04);
+      --glass: rgba(255,255,255,0.06);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; }
+
+    /* About section container */
+    section#about-solar {
+      position: relative;
+      min-height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+    }
+
+    /* Canvas covers the section */
+    #about-solar-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* UI overlay */
+    .about-ui {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      max-width: 900px;
+      padding: clamp(16px, 2vw, 32px);
+      pointer-events: none;
+      mix-blend-mode: lighten;
+    }
+    .about-ui h2 {
+      font-size: clamp(28px, 5vw, 56px);
+      line-height: 1.05;
+      letter-spacing: 0.4px;
+      margin: 0 0 10px;
+      text-shadow: 0 2px 12px rgba(255, 209, 102, 0.4);
+    }
+    .about-ui p {
+      margin: 0 auto;
+      opacity: 0.9;
+      font-size: clamp(14px, 1.6vw, 18px);
+      color: var(--muted);
+      backdrop-filter: blur(2px);
+    }
+
+    /* Glass chip captions for skills */
+    .legend {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 3;
+      padding: 8px 12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      backdrop-filter: blur(10px);
+    }
+    .legend span {
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    /* Hints */
+    .hint {
+      position: absolute; top: 16px; right: 16px; z-index: 3; opacity: 0.7; font-size: 12px;
+      background: var(--glass); padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .about-ui { mix-blend-mode: normal; }
+    }
+  </style>
+</head>
+<body>
+  <!-- About Section (drop this <section> into your page) -->
+  <section id="about-solar" aria-label="About me – Solar skills system">
+    <canvas id="about-solar-canvas"></canvas>
+
+    <div class="about-ui">
+      <h2>About Me</h2>
+      <p>
+        I craft on the web like a tiny cosmos: a glowing core of curiosity with
+        skills in stable orbits. Hover or drag to explore.
+      </p>
+    </div>
+
+    <div class="legend" aria-hidden="true">
+      <span>HTML</span>
+      <span>CSS</span>
+      <span>JS</span>
+      <span>PHP</span>
+    </div>
+
+    <div class="hint">Drag to orbit • Scroll/Pinch to zoom</div>
+  </section>
+
+  <script type="module">
+    // ——— Imports ———
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+    import { OrbitControls } from 'https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+    import { EffectComposer } from 'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+
+    // ——— DOM ———
+    const section = document.getElementById('about-solar');
+    const canvas = document.getElementById('about-solar-canvas');
+
+    // ——— Renderer ———
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+    renderer.setSize(section.clientWidth, section.clientHeight, false);
+
+    // ——— Scene & Camera ———
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(55, section.clientWidth / section.clientHeight, 0.1, 200);
+    camera.position.set(0, 2.8, 11);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.enablePan = false;
+    controls.minDistance = 4;
+    controls.maxDistance = 22;
+
+    // ——— Resize Handling ———
+    function onResize() {
+      const { clientWidth: w, clientHeight: h } = section;
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      composer.setSize(w, h);
+    }
+    window.addEventListener('resize', onResize);
+
+    // ——— Lights ———
+    const ambient = new THREE.AmbientLight(0x1b2433, 0.6);
+    scene.add(ambient);
+
+    // Point light (our sun emits light)
+    const sunLight = new THREE.PointLight(0xffe9a6, 3.8, 120, 1.6);
+    scene.add(sunLight);
+
+    // ——— Stars Backdrop ———
+    function makeStars(count = 2000, radius = 90) {
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        // Fibonacci sphere distribution for nicer uniformity
+        const t = i / count; const inc = Math.PI * (3 - Math.sqrt(5));
+        const y = 1 - 2 * t; const r = Math.sqrt(1 - y * y);
+        const phi = i * inc;
+        pos[i*3] = radius * r * Math.cos(phi);
+        pos[i*3+1] = radius * y;
+        pos[i*3+2] = radius * r * Math.sin(phi);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({ size: 0.06, sizeAttenuation: true, depthWrite: false });
+      const pts = new THREE.Points(geo, mat);
+      pts.rotation.x = 0.3; // slight tilt for parallax
+      return pts;
+    }
+    scene.add(makeStars());
+
+    // ——— Sun (glowing shader sphere + halo sprite) ———
+    const sunGeo = new THREE.SphereGeometry(1.8, 96, 96);
+
+    const sunMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uColorA: { value: new THREE.Color('#ff6e40') },
+        uColorB: { value: new THREE.Color('#ffd166') },
+        uColorC: { value: new THREE.Color('#fff3b0') },
+      },
+      vertexShader: /* glsl */`
+        varying vec3 vPos;
+        varying vec3 vNormal;
+        void main() {
+          vPos = position; vNormal = normal;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */`
+        precision highp float;
+        varying vec3 vPos; varying vec3 vNormal;
+        uniform float uTime; uniform vec3 uColorA; uniform vec3 uColorB; uniform vec3 uColorC;
+
+        // Simplex noise by Ashima Arts (condensed)
+        vec3 mod289(vec3 x){return x - floor(x * (1.0 / 289.0)) * 289.0;}
+        vec4 mod289(vec4 x){return x - floor(x * (1.0 / 289.0)) * 289.0;}
+        vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);} 
+        vec4 taylorInvSqrt(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}
+        float snoise(vec3 v){
+          const vec2  C = vec2(1.0/6.0, 1.0/3.0) ;
+          const vec4  D = vec4(0.0, 0.5, 1.0, 2.0);
+          // First corner
+          vec3 i  = floor(v + dot(v, C.yyy) );
+          vec3 x0 =   v - i + dot(i, C.xxx) ;
+          // Other corners
+          vec3 g = step(x0.yzx, x0.xyz);
+          vec3 l = 1.0 - g;
+          vec3 i1 = min( g.xyz, l.zxy );
+          vec3 i2 = max( g.xyz, l.zxy );
+          vec3 x1 = x0 - i1 + C.xxx;
+          vec3 x2 = x0 - i2 + C.yyy;
+          vec3 x3 = x0 - D.yyy;
+          // Permutations
+          i = mod289(i);
+          vec4 p = permute( permute( permute(
+                     i.z + vec4(0.0, i1.z, i2.z, 1.0 ))
+                   + i.y + vec4(0.0, i1.y, i2.y, 1.0 ))
+                   + i.x + vec4(0.0, i1.x, i2.x, 1.0 ));
+          // Gradients
+          float n_ = 0.142857142857; // 1.0/7.0
+          vec3  ns = n_ * D.wyz - D.xzx;
+          vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+          vec4 x_ = floor(j * ns.z);
+          vec4 y_ = floor(j - 7.0 * x_ );
+          vec4 x = x_ *ns.x + ns.yyyy;
+          vec4 y = y_ *ns.x + ns.yyyy;
+          vec4 h = 1.0 - abs(x) - abs(y);
+          vec4 b0 = vec4( x.xy, y.xy );
+          vec4 b1 = vec4( x.zw, y.zw );
+          vec4 s0 = floor(b0)*2.0 + 1.0;
+          vec4 s1 = floor(b1)*2.0 + 1.0;
+          vec4 sh = -step(h, vec4(0.0));
+          vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy ;
+          vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww ;
+          vec3 p0 = vec3(a0.xy,h.x);
+          vec3 p1 = vec3(a0.zw,h.y);
+          vec3 p2 = vec3(a1.xy,h.z);
+          vec3 p3 = vec3(a1.zw,h.w);
+          // Normalise gradients
+          vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+          p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+          // Mix contributions
+          vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+          m = m * m;
+          return 42.0 * dot( m*m, vec4( dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3) ) );
+        }
+
+        void main(){
+          // Swirling noise in tangent space-ish
+          vec3 p = normalize(vPos) * 3.0 + vec3(0.0, uTime*0.25, uTime*0.12);
+          float n = snoise(p);
+          float n2 = snoise(p*2.1);
+          float lava = smoothstep(-0.2, 0.8, n + n2*0.5);
+          vec3 col = mix(uColorA, uColorB, clamp(lava, 0.0, 1.0));
+          col = mix(col, uColorC, pow(lava, 7.0));
+          // Hot rim
+          float rim = pow(1.0 - max(0.0, dot(normalize(vNormal), vec3(0.0,0.0,1.0))), 1.5);
+          col += rim * 0.25;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+      transparent: false
+    });
+
+    const sun = new THREE.Mesh(sunGeo, sunMat);
+    scene.add(sun);
+    sunLight.position.copy(sun.position);
+
+    // Halo sprite (soft glow around the sun)
+    function makeHaloTexture(size=256){
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const g = c.getContext('2d');
+      const grd = g.createRadialGradient(size/2, size/2, size*0.1, size/2, size/2, size*0.5);
+      grd.addColorStop(0, 'rgba(255,230,140,0.9)');
+      grd.addColorStop(0.4, 'rgba(255,190,90,0.55)');
+      grd.addColorStop(1, 'rgba(255,150,60,0.0)');
+      g.fillStyle = grd; g.fillRect(0,0,size,size);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+    }
+    const haloTex = makeHaloTexture(512);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.scale.set(10, 10, 1);
+    scene.add(halo);
+
+    // ——— Orbits + Planets (skills) ———
+    const skills = [
+      { name: 'HTML', color: 0xe34f26, radius: 3.0, size: 0.36, speed: 0.85 },
+      { name: 'CSS',  color: 0x2965f1, radius: 4.2, size: 0.42, speed: 0.62 },
+      { name: 'JS',   color: 0xf7df1e, radius: 5.6, size: 0.5,  speed: 0.48 },
+      { name: 'PHP',  color: 0x777bb3, radius: 7.0, size: 0.46, speed: 0.38 },
+    ];
+
+    const planets = [];
+    const orbitLines = new THREE.Group();
+
+    // helper: circular line
+    function makeOrbit(r){
+      const seg = 256; const pts = new Float32Array(seg*3);
+      for(let i=0;i<seg;i++){ const a = i/seg*Math.PI*2; pts[i*3]=Math.cos(a)*r; pts[i*3+1]=0; pts[i*3+2]=Math.sin(a)*r; }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pts,3));
+      const mat = new THREE.LineBasicMaterial({ color: 0x2b3a55, transparent: true, opacity: 0.6 });
+      const line = new THREE.LineLoop(geo, mat); line.rotation.x = THREE.MathUtils.degToRad(20);
+      return line;
+    }
+
+    // helper: label sprite
+    function makeLabel(text, hex){
+      const pad=16, fs=64; const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+      g.clearRect(0,0,c.width,c.height);
+      // background glow
+      const grd = g.createRadialGradient(140, 140, 10, 140, 140, 140);
+      g.globalAlpha = 0.5; grd.addColorStop(0,'rgba(255,255,255,0.2)'); grd.addColorStop(1,'rgba(255,255,255,0)');
+      g.fillStyle = grd; g.beginPath(); g.arc(140, 140, 120, 0, Math.PI*2); g.fill(); g.globalAlpha = 1;
+      // text
+      g.font = `700 ${fs}px Inter, ui-sans-serif, system-ui`;
+      g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.shadowColor = 'rgba(255,255,255,0.6)'; g.shadowBlur = 18;
+      g.fillText(text, 220, c.height/2);
+      // small chip color
+      g.shadowBlur = 0; g.fillStyle = '#ffffff'; g.globalAlpha = 0.85; g.beginPath(); g.arc(140, 140, 14, 0, Math.PI*2); g.fill();
+      g.globalAlpha = 1; g.fillStyle = `#${hex.toString(16).padStart(6,'0')}`; g.beginPath(); g.arc(140, 140, 10, 0, Math.PI*2); g.fill();
+
+      const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+      const spr = new THREE.Sprite(mat); spr.scale.set(2.6, 1.3, 1);
+      return spr;
+    }
+
+    skills.forEach((s, idx) => {
+      const geo = new THREE.SphereGeometry(s.size, 48, 48);
+      const mat = new THREE.MeshStandardMaterial({ color: s.color, roughness: 0.55, metalness: 0.1, emissive: s.color === 0xf7df1e ? 0x2b2500 : 0x000000, emissiveIntensity: s.name==='JS'?0.15:0.05 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.userData = { radius: s.radius, speed: s.speed, phase: idx * Math.PI*0.35, name: s.name };
+      mesh.position.set(s.radius, 0, 0);
+      mesh.rotation.y = Math.random()*Math.PI;
+
+      // Add label sprite that always faces camera
+      const label = makeLabel(s.name, s.color);
+      label.position.set(0, s.size*2.2, 0);
+      mesh.add(label);
+
+      planets.push(mesh);
+      scene.add(mesh);
+
+      const orbit = makeOrbit(s.radius);
+      orbitLines.add(orbit);
+    });
+    scene.add(orbitLines);
+
+    // ——— Postprocessing (Bloom) ———
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(section.clientWidth, section.clientHeight), 0.95, 0.8, 0.85);
+    bloom.threshold = 0.3; bloom.strength = 0.9; bloom.radius = 0.6;
+    composer.addPass(bloom);
+
+    // Lower bloom on low DPR
+    if ((window.devicePixelRatio || 1) > 1.5) { bloom.strength = 0.7; }
+
+    // ——— Interaction (hover highlight) ———
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2(1,1);
+    let hovered = null;
+
+    function onMove(e){
+      const rect = renderer.domElement.getBoundingClientRect();
+      const x = ( (e.clientX - rect.left) / rect.width ) * 2 - 1;
+      const y = - ( (e.clientY - rect.top) / rect.height ) * 2 + 1;
+      mouse.set(x, y);
+    }
+    window.addEventListener('pointermove', onMove);
+
+    function updateHover(){
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(planets, false);
+      const hit = hits.length ? hits[0].object : null;
+      if (hovered && hovered !== hit) { hovered.scale.set(1,1,1); document.body.style.cursor = 'default'; }
+      if (hit && hovered !== hit) { hit.scale.set(1.15,1.15,1.15); document.body.style.cursor = 'pointer'; }
+      hovered = hit;
+    }
+
+    // ——— Animation Loop ———
+    const clock = new THREE.Clock();
+    let playing = true;
+
+    // Pause when section is out of view to save battery
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach((en)=>{ playing = en.isIntersecting; });
+    }, { threshold: 0.2 });
+    io.observe(section);
+
+    function animate(){
+      const t = clock.getElapsedTime();
+      sunMat.uniforms.uTime.value = t;
+
+      // Soft breathing of halo
+      const haloPulse = 10 + Math.sin(t*0.6)*0.5;
+      halo.scale.set(haloPulse, haloPulse, 1);
+
+      // Orbit planets
+      planets.forEach(p => {
+        const r = p.userData.radius;
+        const s = p.userData.speed;
+        const a = t * s + p.userData.phase;
+        const tilt = THREE.MathUtils.degToRad(20);
+        const x = Math.cos(a) * r;
+        const z = Math.sin(a) * r * Math.cos(tilt);
+        const y = Math.sin(tilt) * Math.sin(a) * 0.2; // mild vertical wobble
+        p.position.set(x, y, z);
+        p.rotation.y += 0.01;
+      });
+
+      controls.update();
+      updateHover();
+
+      if (playing) composer.render(); else renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // ——— Accessibility: reduce motion ———
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      controls.autoRotate = false;
+      planets.forEach(p=> p.userData.speed *= 0.2);
+      bloom.strength = 0.5; halo.material.opacity = 0.7;
+    }
+
+    // First layout
+    onResize();
+  </script>
+
+  <noscript>
+    <style>
+      .about-ui { mix-blend-mode: normal; }
+      #about-solar-canvas { display: none; }
+    </style>
+    <div style="position:absolute; inset:0; display:grid; place-items:center;">
+      <div style="background:rgba(255,255,255,0.05); padding:16px 20px; border:1px solid rgba(255,255,255,0.12); border-radius:12px;">
+        This About section is interactive and needs JavaScript to render the 3D solar system.
+      </div>
+    </div>
+  </noscript>
+</body>
+</html>
